@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Random Quote Generator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,400&family=Inter:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0f0f13;
+      --card:      #1a1a24;
+      --border:    #2e2e42;
+      --accent:    #a78bfa;
+      --accent2:   #7c3aed;
+      --text:      #e8e8f0;
+      --muted:     #8888aa;
+      --white:     #ffffff;
+    }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Inter', sans-serif;
+      color: var(--text);
+      padding: 24px;
+    }
+
+    .glow {
+      position: fixed;
+      width: 480px; height: 480px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(167,139,250,0.12) 0%, transparent 70%);
+      pointer-events: none;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 40px;
+      position: relative;
+      z-index: 1;
+    }
+    header .label {
+      font-size: 11px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+    header h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(28px, 5vw, 42px);
+      font-weight: 700;
+      color: var(--white);
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 48px 44px 40px;
+      max-width: 640px;
+      width: 100%;
+      position: relative;
+      z-index: 1;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.5);
+    }
+
+    .card::before {
+      content: '\201C';
+      font-family: 'Playfair Display', serif;
+      font-size: 120px;
+      line-height: 1;
+      color: var(--accent2);
+      opacity: 0.25;
+      position: absolute;
+      top: 12px; left: 28px;
+      pointer-events: none;
+    }
+
+    #quote-text {
+      font-family: 'Playfair Display', serif;
+      font-style: italic;
+      font-size: clamp(18px, 3vw, 24px);
+      line-height: 1.65;
+      color: var(--white);
+      min-height: 100px;
+      transition: opacity 0.4s ease, transform 0.4s ease;
+      margin-bottom: 28px;
+      padding-top: 16px;
+    }
+
+    #quote-text.fade-out { opacity: 0; transform: translateY(8px); }
+    #quote-text.fade-in  { opacity: 1; transform: translateY(0); }
+
+    .divider {
+      width: 48px; height: 2px;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      border-radius: 2px;
+      margin-bottom: 20px;
+    }
+
+    #quote-author {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--accent);
+      letter-spacing: 0.5px;
+      transition: opacity 0.4s ease;
+      margin-bottom: 36px;
+    }
+    #quote-author.fade-out { opacity: 0; }
+    #quote-author.fade-in  { opacity: 1; }
+
+    #quote-category {
+      display: inline-block;
+      font-size: 11px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 4px 12px;
+      margin-bottom: 36px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 10px;
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      font-weight: 500;
+      padding: 12px 22px;
+      transition: all 0.2s ease;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: var(--white);
+      flex: 1;
+    }
+    .btn-primary:hover { opacity: 0.88; transform: translateY(-1px); }
+
+    .btn-secondary {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+    .counter {
+      text-align: center;
+      margin-top: 28px;
+      font-size: 12px;
+      color: var(--muted);
+      position: relative; z-index: 1;
+    }
+    .counter span { color: var(--accent); font-weight: 600; }
+
+    .toast {
+      position: fixed;
+      bottom: 32px; left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--card);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-size: 13px;
+      opacity: 0;
+      transition: all 0.3s ease;
+      pointer-events: none;
+      z-index: 100;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 480px) {
+      .card { padding: 36px 24px 28px; }
+      .actions { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="glow"></div>
+
+<header>
+  <p class="label">Daily Wisdom</p>
+  <h1>Quote Generator</h1>
+</header>
+
+<div class="card">
+  <p id="quote-text" class="fade-in">"The only way to do great work is to love what you do."</p>
+  <div class="divider"></div>
+  <p id="quote-author">— Steve Jobs</p>
+  <span id="quote-category">Inspiration</span>
+
+  <div class="actions">
+    <button class="btn-primary" onclick="newQuote()">✦ New Quote</button>
+    <button class="btn-secondary" onclick="copyQuote()">Copy</button>
+    <button class="btn-secondary" onclick="shareQuote()">Share</button>
+  </div>
+</div>
+
+<p class="counter">Quote <span id="count">1</span> of <span id="total">0</span></p>
+
+<div class="toast" id="toast">Copied to clipboard!</div>
+
+<script>
+  const quotes = [
+    { text: "The only way to do great work is to love what you do.", author: "Steve Jobs", category: "Inspiration" },
+    { text: "In the middle of every difficulty lies opportunity.", author: "Albert Einstein", category: "Motivation" },
+    { text: "It does not matter how slowly you go as long as you do not stop.", author: "Confucius", category: "Perseverance" },
+    { text: "Life is what happens when you're busy making other plans.", author: "John Lennon", category: "Life" },
+    { text: "The future belongs to those who believe in the beauty of their dreams.", author: "Eleanor Roosevelt", category: "Dreams" },
+    { text: "Strive not to be a success, but rather to be of value.", author: "Albert Einstein", category: "Success" },
+    { text: "The mind is everything. What you think you become.", author: "Buddha", category: "Mindset" },
+    { text: "An unexamined life is not worth living.", author: "Socrates", category: "Philosophy" },
+    { text: "Spread love everywhere you go.", author: "Mother Teresa", category: "Love" },
+    { text: "When you reach the end of your rope, tie a knot and hang on.", author: "Franklin D. Roosevelt", category: "Strength" },
+    { text: "Always remember that you are absolutely unique. Just like everyone else.", author: "Margaret Mead", category: "Humor" },
+    { text: "Do not go where the path may lead, go where there is no path and leave a trail.", author: "Ralph Waldo Emerson", category: "Courage" },
+    { text: "You will face many defeats in life, but never let yourself be defeated.", author: "Maya Angelou", category: "Resilience" },
+    { text: "The greatest glory in living lies not in never falling, but in rising every time we fall.", author: "Nelson Mandela", category: "Resilience" },
+    { text: "In the end, it's not the years in your life that count. It's the life in your years.", author: "Abraham Lincoln", category: "Life" },
+    { text: "Never let the fear of striking out keep you from playing the game.", author: "Babe Ruth", category: "Courage" },
+    { text: "Life is either a daring adventure or nothing at all.", author: "Helen Keller", category: "Adventure" },
+    { text: "Many of life's failures are people who did not realize how close they were to success when they gave up.", author: "Thomas Edison", category: "Perseverance" },
+    { text: "You have brains in your head. You have feet in your shoes. You can steer yourself any direction you choose.", author: "Dr. Seuss", category: "Motivation" },
+    { text: "If life were predictable it would cease to be life, and be without flavor.", author: "Eleanor Roosevelt", category: "Life" },
+  ];
+
+  let currentIndex = 0;
+  let shownIndices = [0];
+
+  document.getElementById('total').textContent = quotes.length;
+
+  function newQuote() {
+    let available = quotes.map((_, i) => i).filter(i => i !== currentIndex);
+    const randomIndex = available[Math.floor(Math.random() * available.length)];
+    currentIndex = randomIndex;
+
+    shownIndices.push(currentIndex);
+    document.getElementById('count').textContent = shownIndices.length;
+
+    const textEl   = document.getElementById('quote-text');
+    const authorEl = document.getElementById('quote-author');
+    const catEl    = document.getElementById('quote-category');
+
+    textEl.classList.remove('fade-in');
+    textEl.classList.add('fade-out');
+    authorEl.classList.remove('fade-in');
+    authorEl.classList.add('fade-out');
+
+    setTimeout(() => {
+      const q = quotes[currentIndex];
+      textEl.textContent   = `"${q.text}"`;
+      authorEl.textContent = `— ${q.author}`;
+      catEl.textContent    = q.category;
+
+      textEl.classList.remove('fade-out');
+      textEl.classList.add('fade-in');
+      authorEl.classList.remove('fade-out');
+      authorEl.classList.add('fade-in');
+    }, 400);
+  }
+
+  function copyQuote() {
+    const q = quotes[currentIndex];
+    const text = `"${q.text}" — ${q.author}`;
+    navigator.clipboard.writeText(text).then(() => {
+      showToast('Copied to clipboard!');
+    }).catch(() => {
+      const el = document.createElement('textarea');
+      el.value = text;
+      document.body.appendChild(el);
+      el.select();
+      document.execCommand('copy');
+      document.body.removeChild(el);
+      showToast('Copied to clipboard!');
+    });
+  }
+
+  function shareQuote() {
+    const q = quotes[currentIndex];
+    const text = `"${q.text}" — ${q.author}`;
+    if (navigator.share) {
+      navigator.share({ text });
+    } else {
+      copyQuote();
+      showToast('Link copied — share it anywhere!');
+    }
+  }
+
+  function showToast(message) {
+    const toast = document.getElementById('toast');
+    toast.textContent = message;
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 2200);
+  }
+</script>
+</body>
+</html>
